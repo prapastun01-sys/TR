@@ -30,10 +30,7 @@ progress{width:100%;accent-color:var(--accent)}
 .card .info{flex:1;min-width:0;overflow-wrap:anywhere}
 .card .sn{font-size:18px;font-weight:700}
 .card .meta{font-size:14px;color:var(--muted)}
-.card.done.t01{background:#b7e1cd;border-left-color:#1e7d45}
-.card.done.t02{background:#ffe599;border-left-color:#b58900}
-.card.done.t07{background:#f4a7a7;border-left-color:#b42318}
-.card.done{color:#17211b}.card.done .meta{color:#37433b}.card.done button{background:#fff;color:#17211b}
+.card.done{background:#b7e1cd;border-left-color:#1e7d45;color:#17211b}.card.done .meta{color:#37433b}.card.done button{background:#fff;color:#17211b}
 .notice{padding:10px 12px;border-radius:10px;border:1px solid #b45309;color:#b45309;margin:10px 0}
 .tag{display:inline-block;padding:0 8px;border-radius:6px;color:#17211b;font-size:13px}
 .t01.tag{background:#b7e1cd}.t02.tag{background:#ffe599}.t07.tag{background:#f4a7a7}

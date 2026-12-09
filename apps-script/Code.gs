@@ -6,8 +6,8 @@
 var DATA_GID = 1990566870;          // แท็บข้อมูล (gid ใน URL)
 var LOG_SHEET = 'บันทึกตรวจนับ';
 var SUMMARY_SHEET = 'สรุปตรวจนับ';
-var COLORS = { '01': '#b7e1cd', '02': '#ffe599', '07': '#f4a7a7' };
-var OTHER_COLOR = '#c9daf8';
+var COUNTED_COLOR = '#b7e1cd';                      // สีเขียว = เจอเครื่องแล้ว
+var OLD_COLORS = ['#ffe599', '#f4a7a7', '#c9daf8']; // สีจากเวอร์ชันเดิม จะถูกเปลี่ยนเป็นเขียว
 var TYPES = { '01': 'ใช้งานได้', '02': 'ตรวจสอบคุณภาพ', '07': 'ระงับ' };
 var H = {
   serial: 'เลขที่ผลิตภัณฑ์', place: 'ที่เก็บสินค้า', type: 'ประเภทสต็อค',
@@ -72,14 +72,16 @@ function readItems_() {
 
   var bg = values.length > 1
     ? sh.getRange(2, col.serial + 1, values.length - 1, 1).getBackgrounds() : [];
-  var counted = Object.keys(COLORS).map(function (t) { return COLORS[t]; }).concat(OTHER_COLOR);
+  var counted = [COUNTED_COLOR].concat(OLD_COLORS);
 
   var items = [];
   for (var r = 1; r < values.length; r++) {
     var o = { row: r + 1 };
     for (var f in H) o[f] = col[f] < 0 ? '' : String(values[r][col[f]]).trim();
     if (!o.serial) continue;
-    o.counted = counted.indexOf(String(bg[r - 1][0]).toLowerCase()) >= 0;
+    var color = String(bg[r - 1][0]).toLowerCase();
+    o.counted = counted.indexOf(color) >= 0;
+    if (OLD_COLORS.indexOf(color) >= 0) sh.getRange(r + 1, col.serial + 1).setBackground(COUNTED_COLOR);
     items.push(o);
   }
   return { sheet: sh, col: col, items: items };
@@ -99,7 +101,7 @@ function applyChanges_(changes) {
     if (!found) return { serial: c.serial, ok: false, error: 'ไม่พบในชีต' };
     found.forEach(function (it) {
       var cell = data.sheet.getRange(it.row, data.col.serial + 1);
-      cell.setBackground(c.counted ? (COLORS[it.type] || OTHER_COLOR) : null);
+      cell.setBackground(c.counted ? COUNTED_COLOR : null);
       logs.push([
         new Date(), c.counted ? 'นับแล้ว' : 'ยกเลิก', safe_(it.serial), safe_(it.place),
         safe_(c.countedAt || ''), safe_(it.type), TYPES[it.type] || '', safe_(c.by || ''), safe_(c.at || '')
