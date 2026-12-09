@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ตรวจนับสต็อค</title>
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ตรวจนับสต็อค</h1>
+  <button id="install" hidden>ติดตั้งแอป</button>
+  <button id="refresh">รีเฟรช</button>
+  <button id="openSettings">ตั้งค่า</button>
+</header>
+
+<main>
+  <p id="status" role="status"></p>
+
+  <section class="search">
+    <label for="place">ที่เก็บสินค้าที่กำลังนับ</label>
+    <select id="place"></select>
+    <form id="searchForm">
+      <input id="q" type="search" placeholder="เลขที่ผลิตภัณฑ์ เช่น TR00-010784" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
+      <button type="submit" class="primary">ค้นหา</button>
+    </form>
+    <label class="check"><input id="auto" type="checkbox" checked> พบเลขตรงกันทั้งหมด ให้เติมสีทันที</label>
+  </section>
+
+  <section id="results" aria-live="polite"></section>
+
+  <section>
+    <h2>สรุปตามที่เก็บสินค้า</h2>
+    <div class="scroll"><table id="summary"></table></div>
+    <p class="legend"><span class="tag t01">01 ใช้งานได้</span> <span class="tag t02">02 ตรวจสอบคุณภาพ</span> <span class="tag t07">07 ระงับ</span></p>
+  </section>
+
+  <section>
+    <h2 id="listTitle">รายการ</h2>
+    <div class="filters">
+      <select id="fType" aria-label="ประเภทสต็อค">
+        <option value="">ทุกประเภทสต็อค</option>
+        <option value="01">01 ใช้งานได้</option>
+        <option value="02">02 ตรวจสอบคุณภาพ</option>
+        <option value="07">07 ระงับ</option>
+      </select>
+      <select id="fState" aria-label="สถานะ">
+        <option value="todo">ยังไม่นับ</option>
+        <option value="done">นับแล้ว</option>
+        <option value="">ทั้งหมด</option>
+      </select>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form id="settingsForm" method="dialog">
+    <h2>ตั้งค่าการเชื่อมต่อ</h2>
+    <label>URL ของ Apps Script (ลงท้าย /exec)<input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label>รหัสเข้าใช้งาน (ACCESS_KEY)<input id="key" type="password" autocomplete="off"></label>
+    <label>ชื่อผู้นับ<input id="by" maxlength="60"></label>
+    <button type="button" id="share">คัดลอกลิงก์ตั้งค่าสำหรับเครื่องอื่น</button>
+    <p class="hint">ลิงก์นี้มีรหัสเข้าใช้งานอยู่ ส่งให้เฉพาะผู้ที่นับสต็อคเท่านั้น</p>
+    <div class="row">
+      <button value="cancel" formnovalidate>ปิด</button>
+      <button value="save" class="primary">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
