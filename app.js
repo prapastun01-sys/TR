@@ -12,7 +12,11 @@ const DEMO = [
 let cfg = store.get('cfg', { url: '', key: '', by: '' });
 let items = store.get('items', []);
 let queue = store.get('queue', []);   // รายการที่ยังไม่ได้ส่งขึ้นชีต
-let syncing = false, lastError = '', lastQuery = '';
+let syncing = false, lastError = '', lastQuery = '', lastFlush = '';
+
+let batch = store.get('batch', []);   // สแกนแล้ว รอครบชุดจึงลงสี
+const batchSize = () => Math.min(100, Math.max(1, Math.floor(Number(store.get('size', 10))) || 10));
+const inBatch = serial => batch.some(c => c.serial === serial);
 
 // รับค่าตั้งค่าจากลิงก์ (ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์)
 function readSetupLink() {
@@ -25,7 +29,7 @@ function readSetupLink() {
 const isScriptUrl = u => /^https:\/\/script\.google\.com\/.+\/exec$/.test(u);
 
 function saveConfig(next) {
-  if (next.url !== cfg.url) { items = []; queue = []; store.set('items', items); store.set('queue', queue); }
+  if (next.url !== cfg.url) { items = []; queue = []; batch = []; store.set('items', items); store.set('queue', queue); store.set('batch', batch); }
   cfg = next; store.set('cfg', cfg); lastError = '';
 }
 
@@ -63,14 +67,39 @@ function setLocal(serial, counted) {
 }
 
 function mark(item, counted) {
-  setLocal(item.serial, counted);
+  const change = { id: Date.now() + '-' + Math.random(), serial: item.serial, counted,
+    countedAt: $('place').value, by: cfg.by, at: new Date().toLocaleString('th-TH') };
+  navigator.vibrate?.(counted ? 80 : 20);
+  if (!counted) return send([change]);
+  if (!inBatch(item.serial)) batch.push(change);
+  store.set('batch', batch);
+  if (batch.length >= batchSize()) flushBatch(); else render();
+}
+
+// ลงสีทุกเครื่องในชุดพร้อมกัน
+function flushBatch() {
+  if (!batch.length) return render();
+  const changes = batch;
+  batch = []; store.set('batch', batch);
+  navigator.vibrate?.([80, 60, 80]);
+  send(changes);
+  if (changes.length > 1) lastFlush = `ครบชุด ลงสีแล้ว ${changes.length} เครื่อง`;
+  render();
+}
+
+function send(changes) {
+  lastFlush = '';
+  changes.forEach(c => setLocal(c.serial, c.counted));
   if (!demo()) {
-    queue.push({ id: Date.now() + '-' + Math.random(), serial: item.serial, counted,
-      countedAt: $('place').value, by: cfg.by, at: new Date().toLocaleString('th-TH') });
+    queue.push(...changes);
     store.set('queue', queue); store.set('items', items);
   }
-  navigator.vibrate?.(counted ? 80 : 20);
   sync();
+}
+
+function removeFromBatch(serial) {
+  batch = batch.filter(c => c.serial !== serial);
+  store.set('batch', batch); render();
 }
 
 function el(tag, props = {}, ...kids) {
@@ -81,16 +110,19 @@ function el(tag, props = {}, ...kids) {
 
 function card(i) {
   const here = $('place').value;
-  const btn = el('button', { type: 'button', className: i.counted ? '' : 'primary', textContent: i.counted ? 'ยกเลิก' : 'นับ ✓' });
+  const pending = !i.counted && inBatch(i.serial);
+  const btn = el('button', { type: 'button', className: i.counted || pending ? '' : 'primary',
+    textContent: i.counted ? 'ยกเลิก' : pending ? 'เอาออก' : 'นับ ✓' });
   btn.onclick = () => {
+    if (pending) return removeFromBatch(i.serial);
     if (i.counted && !confirm('ยกเลิกการนับ ' + i.serial + ' ?')) return;
     if (!i.counted && here && i.place !== here &&
         !confirm(`${i.serial} อยู่ที่เก็บ ${i.place} ไม่ใช่ ${here}\nยืนยันว่านับแล้ว?`)) return;
     mark(i, !i.counted);
   };
-  return el('div', { className: `card t${i.type}${i.counted ? ' done' : ''}` },
+  return el('div', { className: `card t${i.type}${i.counted ? ' done' : pending ? ' pending' : ''}` },
     el('div', { className: 'info' },
-      el('div', { className: 'sn', textContent: i.serial + (i.counted ? ' ✓' : '') }),
+      el('div', { className: 'sn', textContent: i.serial + (i.counted ? ' ✓' : pending ? ' (รอลงสี)' : '') }),
       el('div', {}, `ที่เก็บ ${i.place} · `, el('span', { className: 'tag t' + i.type, textContent: `${i.type} ${TYPES[i.type] || ''}` })),
       el('div', { className: 'meta', textContent: [i.desc, i.maker, i.makerNo && 'เลขผู้ผลิต ' + i.makerNo].filter(Boolean).join(' · ') })),
     btn);
@@ -112,7 +144,7 @@ function search() {
   const { exact, found } = find(q);
   const here = $('place').value;
   const one = exact && found.length === 1 ? found[0] : null;
-  if (one && $('auto').checked && !one.counted && (!here || one.place === here)) {
+  if (one && $('auto').checked && !one.counted && !inBatch(one.serial) && (!here || one.place === here)) {
     $('q').value = '';
     mark(one, true);
   } else {
@@ -127,6 +159,8 @@ function renderResults() {
   const { found } = find(lastQuery);
   const here = $('place').value;
   const out = [];
+  if (found.length === 1 && !found[0].counted && inBatch(found[0].serial))
+    out.push(el('div', { className: 'notice', textContent: 'เครื่องนี้สแกนแล้ว อยู่ในชุดรอลงสี' }));
   if (!found.length) out.push(el('div', { className: 'notice', textContent: `ไม่พบ "${lastQuery}" ในชีต` }));
   if (found.length === 1 && here && found[0].place !== here)
     out.push(el('div', { className: 'notice', textContent: `ผิดที่เก็บ: ในชีตอยู่ที่ ${found[0].place} แต่กำลังนับ ${here}` }));
@@ -169,6 +203,21 @@ function render() {
   $('listTitle').textContent = `รายการ (${list.length})`;
   $('list').replaceChildren(...list.map(card));
   renderResults();
+  renderBatch();
+}
+
+function renderBatch() {
+  const size = batchSize();
+  $('batch').hidden = !batch.length && !lastFlush;
+  $('batchTitle').textContent = batch.length ? `ชุดนี้ ${batch.length}/${size} เครื่อง` : lastFlush;
+  $('flush').hidden = $('batchBar').hidden = !batch.length;
+  $('batchBar').max = size;
+  $('batchBar').value = batch.length;
+  $('batchList').replaceChildren(...batch.map(c => {
+    const b = el('button', { type: 'button', textContent: c.serial + ' ✕', title: 'เอาออกจากชุด' });
+    b.onclick = () => removeFromBatch(c.serial);
+    return b;
+  }));
 }
 
 function changePlace() { store.set('place', $('place').value); render(); }
@@ -179,6 +228,13 @@ $('fType').onchange = $('fState').onchange = render;
 $('auto').checked = store.get('auto', true);
 $('auto').onchange = () => store.set('auto', $('auto').checked);
 $('refresh').onclick = sync;
+$('size').value = batchSize();
+$('size').onchange = () => {
+  store.set('size', Number($('size').value));
+  $('size').value = batchSize();
+  if (batch.length >= batchSize()) flushBatch(); else render();
+};
+$('flush').onclick = flushBatch;
 $('openSettings').onclick = () => {
   $('url').value = cfg.url; $('key').value = cfg.key; $('by').value = cfg.by;
   $('settings').returnValue = '';
@@ -188,7 +244,7 @@ $('settings').onclose = () => {
   if ($('settings').returnValue !== 'save') return;
   const url = $('url').value.trim();
   if (url && !isScriptUrl(url)) return alert('URL ต้องเป็นของ script.google.com และลงท้ายด้วย /exec');
-  if (url !== cfg.url && queue.length && !confirm(`มี ${queue.length} รายการยังไม่ได้ส่ง หากเปลี่ยน URL จะหายไป ดำเนินการต่อ?`)) return;
+  if (url !== cfg.url && queue.length + batch.length && !confirm(`มี ${queue.length + batch.length} รายการยังไม่ได้ส่ง หากเปลี่ยน URL จะหายไป ดำเนินการต่อ?`)) return;
   saveConfig({ url, key: $('key').value.trim(), by: $('by').value.trim() });
   sync();
 };

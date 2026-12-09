@@ -17,6 +17,13 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;fo
 #q{flex:1;min-width:0;font-size:18px}
 .search label.check{display:flex;gap:8px;align-items:center;margin-top:8px}
 .check input{min-height:0}
+.check input[type=number]{width:72px;min-height:40px;text-align:center}
+#batch{background:var(--card);border:2px solid var(--accent);border-radius:10px;padding:10px 12px;margin-top:12px}
+#batch .row{justify-content:space-between;align-items:center}
+progress{width:100%;accent-color:var(--accent)}
+#batchList{display:flex;flex-wrap:wrap;gap:6px}
+#batchList button{font-size:14px;padding:4px 8px;min-height:32px}
+.card.pending{border-style:dashed;border-color:var(--accent)}
 #status{margin:0 0 10px;font-size:14px;color:var(--muted)}
 #status.warn{color:#b45309;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;gap:10px;align-items:center}

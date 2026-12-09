@@ -28,7 +28,17 @@
       <input id="q" type="search" placeholder="เลขที่ผลิตภัณฑ์ เช่น TR00-010784" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
       <button type="submit" class="primary">ค้นหา</button>
     </form>
-    <label class="check"><input id="auto" type="checkbox" checked> พบเลขตรงกันทั้งหมด ให้เติมสีทันที</label>
+    <label class="check"><input id="auto" type="checkbox" checked> พบเลขตรงกันทั้งหมด ให้นับทันที</label>
+    <label class="check">ลงสีในชีตเมื่อครบ <input id="size" type="number" min="1" max="100" inputmode="numeric"> เครื่อง</label>
+  </section>
+
+  <section id="batch" hidden>
+    <div class="row">
+      <strong id="batchTitle"></strong>
+      <button type="button" id="flush">ลงสีเลย</button>
+    </div>
+    <progress id="batchBar"></progress>
+    <div id="batchList"></div>
   </section>
 
   <section id="results" aria-live="polite"></section>
